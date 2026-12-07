@@ -1318,7 +1318,7 @@ function openMe() {
   const L = lvlInfo(S.xp);
   const acc = S.tot.a ? Math.round((S.tot.c / S.tot.a) * 100) : 0;
   const R = ["World", ...REGIONS, "Islands"];
-  const top = `<div class="row-x"><div><h2 class="title">Level ${L.n}</h2><div class="cap" style="margin-top:3px">${L.into} / ${L.need} XP</div></div><span class="hbtns end"><button class="x" id="toTheme" aria-label="${S.settings.night ? "Switch to light theme" : "Switch to dark theme"}">${S.settings.night ? IC.sun : IC.moon}</button><button class="x" id="toSet" aria-label="Settings">${IC.gear}</button><button class="x" data-close aria-label="Close">${I.x}</button></span></div><div class="xpbar" style="margin-top:12px"><i style="width:${L.pct}%"></i></div>`;
+  const top = `<div class="row-x"><div><h2 class="title">Level ${L.n}</h2><div class="cap" style="margin-top:3px">${L.into} / ${L.need} XP</div></div><span class="hbtns end"><button class="x" id="toShare" aria-label="Share your profile">${SHARE_IC}</button><button class="x" id="toTheme" aria-label="${S.settings.night ? "Switch to light theme" : "Switch to dark theme"}">${S.settings.night ? IC.sun : IC.moon}</button><button class="x" id="toSet" aria-label="Settings">${IC.gear}</button><button class="x" data-close aria-label="Close">${I.x}</button></span></div><div class="xpbar" style="margin-top:12px"><i style="width:${L.pct}%"></i></div>`;
   const stat = (ic, v, t) => `<div><span class="si">${ic}</span><b>${v}</b><span>${t}</span></div>`;
   const body = `<div class="grid-stats">
       ${stat(IC.star, nf.format(S.xp), "XP")}${stat(IC.target, acc + "%", "Accuracy")}${stat(I.flame, dayStreak(), "Day streak")}
@@ -1365,6 +1365,10 @@ function openMe() {
   SH.top.onclick = (e) => {
     if (e.target.closest("#toSet")) {
       openSettings();
+      return;
+    }
+    if (e.target.closest("#toShare")) {
+      openShare(profileCard());
       return;
     }
     const th = e.target.closest("#toTheme");

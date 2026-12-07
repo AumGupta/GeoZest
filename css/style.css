@@ -3286,7 +3286,7 @@ body.quiz.results .me {
   top: calc(12px + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 40;
+  z-index: 60;
   background: var(--ink);
   color: var(--bg);
   padding: 10px 16px;
@@ -3341,4 +3341,221 @@ body.quiz.results .me {
 .supc.in {
   opacity: 1;
   transform: none;
+}
+
+/* ---------- share ---------- */
+.res-act {
+  display: flex;
+  gap: 8px;
+}
+.res-act .btn {
+  flex: 1;
+  padding: 0 12px;
+  min-width: 0;
+}
+.btn .i {
+  width: 17px;
+  height: 17px;
+  stroke-width: 2.1;
+}
+.shbtn {
+  margin-top: 10px;
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.bi-act {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.bi-act .btn {
+  flex: 1;
+}
+.shr .shcard {
+  width: min(400px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: 16px 18px 18px;
+  gap: 12px;
+  align-items: stretch;
+}
+.shprev {
+  --ph: min(46dvh, 420px);
+  display: grid;
+  place-items: center;
+  height: var(--ph);
+  border-radius: 18px;
+  background: var(--fill);
+  padding: 14px;
+  transition: opacity 0.2s;
+}
+.shprev canvas {
+  display: block;
+  max-width: 100%;
+  max-height: calc(var(--ph) - 28px);
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, 0.45);
+  animation: shin 0.35s var(--ease);
+}
+.shprev[data-f="story"] canvas {
+  border-radius: 14px;
+}
+.shprev.busy canvas {
+  opacity: 0.6;
+}
+@keyframes shin {
+  from {
+    transform: scale(0.96);
+    opacity: 0;
+  }
+}
+.shseg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: var(--fill);
+  border-radius: 14px;
+  padding: 4px;
+}
+.shseg button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  border-radius: 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+.shseg button[aria-selected="true"] {
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.shseg i {
+  display: block;
+  border: 1.6px solid currentColor;
+  border-radius: 2.5px;
+}
+.shr-story {
+  width: 9px;
+  height: 15px;
+}
+.shr-square {
+  width: 13px;
+  height: 13px;
+}
+.shr-wide {
+  width: 16px;
+  height: 9px;
+}
+.shhint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.shsw {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+.shsw button {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--a), var(--b));
+  box-shadow:
+    0 0 0 2px var(--card),
+    0 0 0 3px var(--line);
+  transition: transform 0.2s var(--ease);
+}
+.shsw button[aria-checked="true"] {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--ink);
+  transform: scale(1.06);
+}
+.shact {
+  display: flex;
+  gap: 8px;
+}
+.shact .btn:first-child {
+  flex: 1;
+}
+.shact .btn.ghost {
+  width: 46px;
+  padding: 0;
+}
+.shlinks {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.shl {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--ink-2);
+  padding: 4px 0;
+  border-radius: 12px;
+}
+.shl span {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--fill);
+  display: grid;
+  place-items: center;
+  transition: transform 0.15s;
+}
+.shl:active span {
+  transform: scale(0.94);
+}
+.shl svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@media (hover: hover) {
+  .shl:hover span,
+  .shseg button:hover:not([aria-selected="true"]) {
+    background: var(--line);
+  }
+}
+@media (max-width: 700px) {
+  .shr {
+    place-items: end center;
+  }
+  .shr .shcard {
+    width: 100vw;
+    border-radius: 24px 24px 0 0;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    max-height: 100dvh;
+  }
+  .shr .shcard {
+    transform: translateY(100%);
+  }
+  .shr.on .shcard {
+    transform: none;
+  }
+  .shprev {
+    --ph: min(44dvh, 400px);
+  }
 }

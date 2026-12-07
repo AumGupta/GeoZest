@@ -735,14 +735,27 @@ function finish() {
   QL.innerHTML = `<div class="qp" id="qp">
     <div class="res-top"><span class="big">${pct}%</span><span class="res-r"><span class="mono res-c">${correct}/${total} correct</span><span class="res-xp" id="resXp">+<b id="xpn">0</b> xp</span></span></div>
     ${missed.length ? `<div class="cap">Review</div><ul class="list" style="max-height:26vh;overflow:auto">${missed.map((x) => rowHTML(C.get(x.q.ans), MODES[x.q.mode].t).replace(`<span class="n">${esc(C.get(x.q.ans).n)}</span>`, `<span class="n">${esc(label(x))}</span>`)).join("")}</ul>` : ""}
-    <div style="display:flex;gap:8px">${Q.daily ? "" : `<button class="btn ghost" id="again" style="flex:1">Again</button>`}<button class="btn" id="done" style="flex:1">Done</button></div>
+    <div class="res-act">${Q.daily ? "" : `<button class="btn ghost" id="again">Again</button>`}<button class="btn ghost" id="shareRes">${SHARE_IC}Share</button><button class="btn" id="done">Done</button></div>
     ${nudge ? `<a class="nudge" href="${LINKS.support}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="var(--pink)" stroke="none"/></svg>Enjoying GeoZest? Support it</a>` : ""}
   </div>`;
   const last = { mode: Q.mode, region: Q.region, n: total, timer: Q.timer };
+  const res = {
+    mode: Q.mode,
+    region: Q.region,
+    daily: !!Q.daily,
+    correct,
+    total,
+    gained,
+    lv: L.n,
+    run: Q.maxStreak || 0,
+    ids: Q.log.map((x) => x.q.ans),
+    ok: Q.log.map((x) => x.ok),
+  };
   const all = Q.log.map((x) => x.q.ans);
   Q = null;
   M.onClick = null;
   $("#done").onclick = endQuiz;
+  $("#shareRes").onclick = () => openShare(resultCard(res));
   const ag = $("#again");
   ag && (ag.onclick = () => startQuiz(last));
   $$("#qp [data-id]").forEach(
@@ -876,7 +889,7 @@ function badgeInfo(b) {
         return `<li class="${got ? "got" : ""}"><i class="${got ? "t" + (k + 1) : ""}"></i><span><b>${TIERS[k]}</b>${b.d(n)}</span>${got ? CK : `<em>${nf.format(Math.min(v, n))}/${nf.format(n)}</em>`}</li>`;
       })
       .join("")}</ul>
-    <button class="btn" data-ok style="width:100%">Close</button></div>`;
+    <div class="bi-act">${t ? `<button class="btn ghost" data-sh>${SHARE_IC}Share</button>` : ""}<button class="btn" data-ok>Close</button></div></div>`;
   document.body.appendChild(o);
   requestAnimationFrame(() => o.classList.add("on"));
   if (t && !reduced()) setTimeout(() => o.classList.add("spin"), 60);
@@ -893,6 +906,11 @@ function badgeInfo(b) {
   };
   document.addEventListener("keydown", esc1, true);
   o.onclick = (e) => {
+    if (e.target.closest("[data-sh]")) {
+      close();
+      setTimeout(() => openShare(badgeCard(b, t)), 200);
+      return;
+    }
     if (e.target === o || e.target.closest("[data-ok]")) close();
   };
 }
@@ -956,7 +974,7 @@ function badgePop(b, t) {
     o.className = "lvup bdg";
     o.setAttribute("role", "dialog");
     o.setAttribute("aria-label", `Achievement unlocked: ${b.t}, ${TIERS[t - 1]}`);
-    o.innerHTML = `<div class="lvcard"><span class="cap">Achievement unlocked</span>${medal(b, t, "big")}<b class="bt">${b.t}</b><span class="tchip t${t}">${TIERS[t - 1]}</span><span class="lvs">${b.d(b.at[t - 1])}</span></div>`;
+    o.innerHTML = `<div class="lvcard"><span class="cap">Achievement unlocked</span>${medal(b, t, "big")}<b class="bt">${b.t}</b><span class="tchip t${t}">${TIERS[t - 1]}</span><span class="lvs">${b.d(b.at[t - 1])}</span><button class="btn ghost shbtn" data-sh>${SHARE_IC}Share</button></div>`;
     document.body.appendChild(o);
     SND.play("level");
     requestAnimationFrame(() => {
@@ -964,17 +982,31 @@ function badgePop(b, t) {
       if (!reduced()) setTimeout(() => o.classList.add("spin"), 120);
     });
     let done = false;
-    const close = () => {
+    const close = (then) => {
       if (done) return;
       done = true;
       o.classList.remove("on");
-      setTimeout(() => {
+      setTimeout(async () => {
         o.remove();
+        if (typeof then === "function") await then();
         res();
       }, 300);
     };
-    o.onclick = close;
-    setTimeout(close, reduced() ? 2200 : 3400);
+    let hold = false;
+    o.onclick = (e) => {
+      if (e.target.closest("[data-sh]")) {
+        close(() => openShare(badgeCard(b, t)));
+        return;
+      }
+      close();
+    };
+    o.onpointerenter = () => (hold = true);
+    o.onpointerleave = () => {
+      hold = false;
+      setTimeout(() => !hold && close(), 1600);
+    };
+    setTimeout(() => !hold && close(), reduced() ? 3200 : 4600);
+    setTimeout(close, 9000);
   });
 }
 function levelUp(a, b) {
@@ -983,7 +1015,7 @@ function levelUp(a, b) {
     o.className = "lvup";
     o.setAttribute("role", "dialog");
     o.setAttribute("aria-label", `Level ${b} reached`);
-    o.innerHTML = `<div class="lvcard"><span class="cap">Level up</span><div class="lvroll"><span class="lvn">${a}</span><span class="lvn">${b}</span></div><span class="lvs">You reached level ${b}</span></div>`;
+    o.innerHTML = `<div class="lvcard"><span class="cap">Level up</span><div class="lvroll"><span class="lvn">${a}</span><span class="lvn">${b}</span></div><span class="lvs">You reached level ${b}</span><button class="btn ghost shbtn" data-sh>${SHARE_IC}Share</button></div>`;
     document.body.appendChild(o);
     SND.play("level");
     requestAnimationFrame(() => {
@@ -991,16 +1023,24 @@ function levelUp(a, b) {
       setTimeout(() => o.classList.add("roll"), 450);
     });
     let done = false;
-    const close = () => {
+    const close = (then) => {
       if (done) return;
       done = true;
       o.classList.remove("on");
-      setTimeout(() => {
+      setTimeout(async () => {
         o.remove();
+        if (typeof then === "function") await then();
         res();
       }, 300);
     };
-    o.onclick = close;
-    setTimeout(close, reduced() ? 1800 : 2800);
+    let hold = false;
+    o.onclick = (e) => close(e.target.closest("[data-sh]") ? () => openShare(levelCard(b)) : null);
+    o.onpointerenter = () => (hold = true);
+    o.onpointerleave = () => {
+      hold = false;
+      setTimeout(() => !hold && close(), 1600);
+    };
+    setTimeout(() => !hold && close(), reduced() ? 3000 : 4200);
+    setTimeout(close, 9000);
   });
 }

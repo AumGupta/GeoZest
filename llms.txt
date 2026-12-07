@@ -1,0 +1,24 @@
+# GeoZest
+
+> GeoZest is a free, open-source (GPL-3.0), map-first geography quiz that runs in the browser on a 3D globe. No ads, no sign-up, installable as an app and playable offline.
+
+GeoZest helps people learn world geography: where every country is, its flag, capital, languages, currency and neighbours. Country names, capitals and languages can be heard in their own languages, mostly from real native-speaker recordings on Wikimedia Commons.
+
+## Play
+
+- [GeoZest](https://aumgupta.github.io/GeoZest/): the web app
+- [Daily challenge](https://aumgupta.github.io/GeoZest/?play=daily): six questions, the same for everyone each day
+
+## Features
+
+- Quiz modes: Locate, Identify, Capitals, Flags, Languages, Currencies, Neighbors and Mixed
+- Regions: the whole world, any mix of continents, or islands; state and province quizzes for India, the United States, Russia, China, Brazil, Canada, Australia and Mexico
+- Map views: 3D globe, geoid heights (EGM96), Equal Earth and Mercator
+- Progress: XP levels, mastery by mode and region, 15 achievements with bronze, silver and gold tiers
+- Share cards for results and achievements in story, square and wide formats
+
+## Project
+
+- [Source code](https://github.com/AumGupta/GeoZest): GitHub repository, GPL-3.0
+- [Audio credits](https://github.com/AumGupta/GeoZest/blob/main/AUDIO_CREDITS.md): Wikimedia Commons recordings and their licences
+- [Support the project](https://github.com/sponsors/AumGupta)

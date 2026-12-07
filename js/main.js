@@ -149,3 +149,11 @@ requestAnimationFrame(() => {
   else M.world(0);
 });
 if (!S.badges2) checkBadges();
+
+{
+  const qs = new URLSearchParams(location.search);
+  if (qs.get("play") === "daily") {
+    history.replaceState(null, "", location.pathname + location.hash);
+    setTimeout(openPlay, 700);
+  }
+}

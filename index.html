@@ -16,8 +16,41 @@
       content="A free geography quiz on a 3D globe. Learn where every country is, its flag, capital, languages and currency, and hear how each name is said."
     />
     <meta property="og:url" content="https://aumgupta.github.io/GeoZest/" />
-    <meta property="og:image" content="https://aumgupta.github.io/GeoZest/docs/assets/screenshots/1.png" />
+    <meta property="og:image" content="https://aumgupta.github.io/GeoZest/docs/assets/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="GeoZest, a free and open-source geography quiz on a 3D globe" />
+    <meta property="og:site_name" content="GeoZest" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://aumgupta.github.io/GeoZest/docs/assets/og.jpg" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "GeoZest",
+        "url": "https://aumgupta.github.io/GeoZest/",
+        "description": "A free, open-source, map-first geography quiz on a 3D globe. Learn where every country is, its flag, capital, languages and currency, and hear native pronunciations of names.",
+        "applicationCategory": "EducationalApplication",
+        "genre": "Geography quiz",
+        "operatingSystem": "Any (web browser)",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "image": "https://aumgupta.github.io/GeoZest/docs/assets/og.jpg",
+        "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+        "author": { "@type": "Person", "name": "Om Gupta", "url": "https://github.com/AumGupta" },
+        "codeRepository": "https://github.com/AumGupta/GeoZest",
+        "featureList": [
+          "Locate, Identify, Capitals, Flags, Languages, Currencies and Neighbors quizzes",
+          "State and province quizzes for India, the United States, Russia, China, Brazil, Canada, Australia and Mexico",
+          "3D globe, Equal Earth, Mercator and geoid map views",
+          "Native-speaker pronunciations of country names, capitals and languages",
+          "Daily challenge, XP levels, achievements and shareable result cards",
+          "Installable, works offline, no ads, no sign-up"
+        ]
+      }
+    </script>
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#151517" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
@@ -32,6 +65,15 @@
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
+    <noscript>
+      <h1>GeoZest: a free geography quiz on a 3D globe</h1>
+      <p>
+        GeoZest is a free, open-source, map-first geography quiz. Explore every country on a 3D globe and test yourself
+        on maps, flags, capitals, languages, currencies and borders, with a daily challenge, levels and achievements.
+        Hear how country names, capitals and languages are said by native speakers. Please turn on JavaScript to play.
+      </p>
+      <p><a href="https://github.com/AumGupta/GeoZest">Source code on GitHub</a></p>
+    </noscript>
     <div id="map" aria-label="World map" role="img"><canvas id="cv"></canvas></div>
     <div class="tip" id="tip"></div>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -161,6 +203,7 @@
     <script src="js/globe.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/quiz.js"></script>
+    <script src="js/share.js"></script>
     <script src="js/main.js"></script>
     <script src="js/pwa.js"></script>
   </body>

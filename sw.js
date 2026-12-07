@@ -1,4 +1,4 @@
-const CACHE = "geozest-v37";
+const CACHE = "geozest-v38";
 const SHELL = [
   "./",
   "index.html",
@@ -8,6 +8,7 @@ const SHELL = [
   "js/globe.js",
   "js/ui.js",
   "js/quiz.js",
+  "js/share.js",
   "js/main.js",
   "js/pwa.js",
   "data/geo.js",
