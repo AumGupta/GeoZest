@@ -690,7 +690,6 @@ function openShare(card) {
   o.setAttribute("aria-modal", "true");
   o.setAttribute("aria-label", "Share");
   const files = canShareFiles();
-  const lk = (k, t, svg) => `<button class="shl" data-l="${k}" aria-label="${t}"><span>${svg}</span>${t}</button>`;
   o.innerHTML = `<div class="lvcard shcard">
     <div class="row-x"><b class="cpt">Share</b><button class="x" data-ok aria-label="Close">${I.x}</button></div>
     <div class="shprev" data-f="${SHP.fmt}"><canvas aria-label="Share card preview" role="img"></canvas></div>
@@ -702,8 +701,7 @@ function openShare(card) {
       (t) =>
         `<button role="radio" data-th="${t.k}" aria-checked="${t.k === SHP.th}" aria-label="${t.t}" style="--a:${t.bg[0]};--b:${t.bg[2]}"></button>`,
     ).join("")}</div>
-    <div class="shact"><button class="btn" data-go>${SHARE_IC}${files ? "Share image" : "Save image"}</button>${files ? `<button class="btn ghost" data-save aria-label="Save image"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button>` : ""}</div>
-    <div class="shlinks">${lk("wa", "WhatsApp", '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 1c-1.2-.5-2.4-1.7-2.9-2.9l1-1-1-2z" fill="currentColor" stroke="none"/></svg>')}${lk("x", "X", '<svg viewBox="0 0 24 24"><path d="M4 4l16 16M20 4 4 20"/></svg>')}${lk("rd", "Reddit", '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="8" ry="5.5"/><circle cx="18.5" cy="6" r="1.5"/><path d="M12 8.5 13.3 4l5.2 2"/><circle cx="9" cy="13.5" r=".9" fill="currentColor"/><circle cx="15" cy="13.5" r=".9" fill="currentColor"/></svg>')}${lk("cp", "Copy", '<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>')}</div>
+    <div class="shact"><button class="btn" data-go>${SHARE_IC}${files ? "Share image" : "Save image"}</button><button class="btn ghost" data-l="cp" aria-label="Copy caption and link" title="Copy caption and link"><svg class="i" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>${files ? `<button class="btn ghost" data-save aria-label="Save image" title="Save image"><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg></button>` : ""}</div>
   </div>`;
   document.body.appendChild(o);
   const cv = o.querySelector("canvas"),
@@ -798,19 +796,7 @@ function openShare(card) {
       }
       return;
     }
-    const l = e.target.closest("[data-l]");
-    if (l) {
-      const k = l.dataset.l,
-        enc = encodeURIComponent;
-      if (k === "cp") return toast((await copyText(full)) ? "Copied to clipboard" : "Couldn't copy");
-      const u =
-        k === "wa"
-          ? `https://wa.me/?text=${enc(full)}`
-          : k === "x"
-            ? `https://x.com/intent/post?text=${enc(card.text)}&url=${enc(card.url)}`
-            : `https://www.reddit.com/submit?url=${enc(card.url)}&title=${enc(card.text.split("\n")[0])}`;
-      window.open(u, "_blank", "noopener");
-    }
+    if (e.target.closest("[data-l]")) toast((await copyText(full)) ? "Caption and link copied" : "Couldn't copy");
   };
   setTimeout(() => o.querySelector("[data-go]").focus({ preventScroll: true }), 60);
   return done;
