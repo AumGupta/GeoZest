@@ -93,7 +93,7 @@ function fakeCurrencies(c, P, rng) {
   return out.length === 3 ? out : null;
 }
 function makeQ(mode, c, P, rng) {
-  if (mode === "seas") return seaQ(c, P, rng);
+  if (c.sea) return seaQ(mode, c, P, rng);
   const q = { mode, id: c.id, kind: "mc", ans: c.id };
   const nm = (x) => x.n;
   const opts = (a, ds, lab, f) => shuffle([a, ...ds], rng).map((x) => ({ id: x.id, t: lab(x), f }));
@@ -221,15 +221,15 @@ function makeQ(mode, c, P, rng) {
     return q;
   }
 }
-function buildQuestions(mode, region, n, rng) {
+function buildQuestions(mode, region, n, rng, waters) {
   const qs = [];
   if (mode === "mixed") {
     const used = new Set(),
-      ms = SKILLS.filter((m) => poolFor(m, region).length >= 4);
+      ms = (waters ? WMODES : SKILLS).filter((m) => poolFor(m, region, waters).length >= 4);
     if (!ms.length) return qs;
     for (let i = 0; i < n; i++) {
       const m = ms[i % ms.length];
-      const P = poolFor(m, region);
+      const P = poolFor(m, region, waters);
       let q = null;
       for (const c of weightedOrder(P, m, rng)) {
         if (used.has(c.id)) continue;
@@ -244,7 +244,7 @@ function buildQuestions(mode, region, n, rng) {
     }
     return shuffle(qs, rng);
   }
-  const P = poolFor(mode, region);
+  const P = poolFor(mode, region, waters);
   const used = new Set();
   for (const c of weightedOrder(P, mode, rng)) {
     if (qs.length >= n) break;
@@ -263,12 +263,12 @@ let Q = null,
   raf = 0;
 const QL = $("#quizLayer");
 function quizDots() {
-  if (Q && Q.mode === "seas") return new Set();
+  if (Q && Q.waters) return new Set();
   const sb = Q && subOf(Q.region);
   return new Set(sb ? SUBS[sb].ids : G.countries.filter(inPlay).map((c) => c.id));
 }
 function startQuiz(o) {
-  if (o.mode === "seas" && !SEA.size) {
+  if (o.waters && !SEA.size) {
     ensureSeas().then((ok) => (ok ? startQuiz(o) : toast("Couldn't load the seas, check your connection")));
     return;
   }
@@ -279,8 +279,8 @@ function startQuiz(o) {
   }
   return startQuiz0(o);
 }
-function startQuiz0({ mode, region, n, timer, daily = false, questions }) {
-  const qs = questions || buildQuestions(mode, region, n, Math.random);
+function startQuiz0({ mode, region, n, timer, daily = false, questions, waters = false }) {
+  const qs = questions || buildQuestions(mode, region, n, Math.random, waters);
   if (!qs.length) {
     toast("Too few places in this mix, add a region");
     return;
@@ -290,9 +290,7 @@ function startQuiz0({ mode, region, n, timer, daily = false, questions }) {
   coverage(false);
   cancelAnimationFrame(raf);
   M.sub = subOf(region);
-  const wasSea = M.seaOn;
-  M.seaOn = mode === "seas";
-  if (M.seaOn !== wasSea) M.build(M.lod || "50");
+  setWaters(!!waters, region);
   M.focus =
     region && region !== "World" && !M.sub
       ? new Set(region === "Islands" ? ["Islands"] : region.split(","))
@@ -302,6 +300,7 @@ function startQuiz0({ mode, region, n, timer, daily = false, questions }) {
     region,
     timer,
     daily,
+    waters,
     qs,
     i: 0,
     score: 0,
@@ -393,10 +392,7 @@ function endQuiz() {
   M.onClick = exploreClick;
   M.inset = { top: 0, right: 0, bottom: 0, left: 0 };
   $$(".harrow").forEach((x) => x.remove());
-  if (M.seaOn) {
-    M.seaOn = false;
-    M.sched();
-  }
+  if (M.water) setWaters(false);
   renderChrome();
 
   if (M.mode === "globe" || !HOME) M.world(1000);
@@ -571,7 +567,7 @@ function extraRow(q) {
   if (q.mode === "currencies")
     return `<div class="full"><div class="k">Currency</div><div class="v">${esc(c.cur.map((x) => x[1] + " " + x[0] + (x[2] ? " " + x[2] : "")).join(", "))}</div></div>`;
   if (q.mode === "neighbours")
-    return `<div class="full"><div class="k">Neighbour of</div><div class="v">${esc(C.get(q.id).n)}</div></div>`;
+    return `<div class="full"><div class="k">${q.sea ? "Coast on" : "Neighbour of"}</div><div class="v">${esc(place(q.id).n)}</div></div>`;
   return "";
 }
 function showInfo(ok, q, p, picked, frame, timedOut) {
@@ -749,9 +745,11 @@ function finish() {
   M.showLabels(Q.log.map((x) => x.q.ans));
   const label = (x) => {
     const c = place(x.q.ans);
-    return x.q.mode === "seas"
+    return c.sea
       ? c.n
-      : x.q.mode === "capitals"
+      : x.q.mode === "neighbours" && x.q.sea
+        ? `${c.n} (${place(x.q.id).n})`
+        : x.q.mode === "capitals"
       ? c.cap[0]
       : x.q.mode === "currencies"
         ? c.cur[0][1]
@@ -761,14 +759,15 @@ function finish() {
   };
   QL.innerHTML = `<div class="qp" id="qp">
     <div class="res-top"><span class="big">${pct}%</span><span class="res-r"><span class="mono res-c">${correct}/${total} correct</span><span class="res-xp" id="resXp">+<b id="xpn">0</b> xp</span></span></div>
-    ${missed.length ? `<div class="cap">Review</div><ul class="list" style="max-height:26vh;overflow:auto">${missed.map((x) => (SEA.has(x.q.ans) ? seaRow(SEA.get(x.q.ans), SEA_KIND[SEA.get(x.q.ans).k]) : rowHTML(C.get(x.q.ans), MODES[x.q.mode].t)).replace(`<span class="n">${esc(place(x.q.ans).n)}</span>`, `<span class="n">${esc(label(x))}</span>`)).join("")}</ul>` : ""}
+    ${missed.length ? `<div class="cap">Review</div><ul class="list" style="max-height:26vh;overflow:auto">${missed.map((x) => (SEA.has(x.q.ans) ? seaRow(SEA.get(x.q.ans), SEA_KIND[SEA.get(x.q.ans).k]) : rowHTML(C.get(x.q.ans), x.q.sea && x.q.mode === "neighbours" ? "Coasts" : MODES[x.q.mode].t)).replace(`<span class="n">${esc(place(x.q.ans).n)}</span>`, `<span class="n">${esc(label(x))}</span>`)).join("")}</ul>` : ""}
     <div class="res-act">${Q.daily ? "" : `<button class="btn ghost" id="again">Again</button>`}<button class="btn ghost" id="shareRes">${SHARE_IC}Share</button><button class="btn" id="done">Done</button></div>
     ${nudge ? `<a class="nudge" href="${LINKS.support}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="var(--pink)" stroke="none"/></svg>Enjoying GeoZest? Support it</a>` : ""}
   </div>`;
-  const last = { mode: Q.mode, region: Q.region, n: total, timer: Q.timer };
+  const last = { mode: Q.mode, region: Q.region, n: total, timer: Q.timer, waters: Q.waters };
   const res = {
     mode: Q.mode,
     region: Q.region,
+    waters: !!Q.waters,
     daily: !!Q.daily,
     correct,
     total,

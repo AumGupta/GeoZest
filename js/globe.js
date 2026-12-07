@@ -381,6 +381,9 @@ Object.assign(M, {
   gApply() {
     this.gproj.scale(this.gs).translate([this.gtx, this.gty]).rotate([-this.gc[0], -this.gc[1]]);
   },
+  shapeLod(r, lod) {
+    return isFine(r) && this.gs > 700 ? "10" : lod;
+  },
   gLod() {
     if (this.moving) return this.gs < 900 ? "110" : "50";
     return this.gs < 340 ? "110" : this.gs > 2600 ? "10" : "50";
@@ -572,7 +575,7 @@ Object.assign(M, {
     if (Math.hypot(px - this.gtx, py - this.gty) > this.gs) return null;
     const ll = this.gproj.invert([px, py]);
     if (!ll) return null;
-    if (this.seaOn) return this.seaAt(ll);
+    if (this.water) return this.seaAt(ll);
     let best = null,
       bd = 1e9;
     for (const d of this.dotIt) {
@@ -590,8 +593,21 @@ Object.assign(M, {
       if (!(r.c || r.id === "ATA") || !r.gc) continue;
       if (r.sub ? r.sub !== this.sub : r.id === this.sub) continue;
       if (d3.geoDistance(ll, r.gc) > r.gr + 0.01) continue;
-      const g = gGeom(r, "50");
+      const g = gGeom(r, this.shapeLod(r, this.gs > 2600 ? "10" : "50"));
       if (g && d3.geoContains(g, ll)) return r.id;
+    }
+    // near miss on a small island: accept taps within a few pixels of its real outline
+    const pad = 10;
+    const hx = this.hctx;
+    hx.lineWidth = 2 * pad;
+    const gp = d3.geoPath(this.gproj);
+    for (const r of RHIT) {
+      if (!r.c || !r.gc || !isFine(r)) continue;
+      if (r.sub ? r.sub !== this.sub : r.id === this.sub) continue;
+      if (d3.geoDistance(ll, r.gc) > r.gr + (pad * 1.5) / this.gs) continue;
+      const g = gGeom(r, this.shapeLod(r, "50"));
+      const d = g && gp(g);
+      if (d && hx.isPointInStroke(new Path2D(d), px, py)) return r.id;
     }
     return null;
   },
@@ -724,7 +740,7 @@ Object.assign(M, {
       grat();
       P.clipAngle(ca);
     } else grat();
-    if (this.seaOn && SEA.size && LA > 0.01) this.paintSeas(c, 1, path, cull);
+    if (this.water && SEA.size && LA > 0.01) this.paintSeas(c, 1, path, cull);
     const now = performance.now(),
       pa = 0.55 + 0.45 * Math.cos(now / 220);
     let pulse = false;
@@ -737,7 +753,7 @@ Object.assign(M, {
       if (cull && d3.geoDistance(r.gc, cull[0]) - r.gr > cull[1]) continue;
       if (r.id === "ATA" && g < 0.5 && this.morphTo === "merc") continue;
       if (cull && r.gr * R < 0.4) continue;
-      const geo = gGeom(r, lod);
+      const geo = gGeom(r, cull ? this.shapeLod(r, lod) : lod);
       if (!geo) continue;
       c.beginPath();
       path(geo);
@@ -758,12 +774,12 @@ Object.assign(M, {
         c.globalAlpha = 1;
       } else {
         const m = Math.max(this.mix, hv);
-        if (m < 1) {
+        if (m < 1 || this.water) {
           c.strokeStyle = c.fillStyle;
           c.globalAlpha = (st === "target" ? pa : fa) * LA;
           c.stroke();
         }
-        if (m > 0) {
+        if (m > 0 && !this.water) {
           c.globalAlpha = m * LA;
           c.strokeStyle = p.edge;
           c.stroke();
@@ -838,7 +854,7 @@ Object.assign(M, {
     c.globalAlpha = la;
     this.drawDots();
     this.drawLabels();
-    if (this.seaOn) this.drawSeaLabels();
+    if (this.water) this.drawSeaLabels();
     this.drawPins();
     c.globalAlpha = 1;
     this.drawGhost();

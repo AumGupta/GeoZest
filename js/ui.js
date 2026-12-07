@@ -848,7 +848,6 @@ const ART = {
   languages: ["अ", "あ", "ع", "Ж", "Ω", "ก", "한", "ß", "ñ", "ψ"],
   currencies: ["$", "€", "£", "¥", "₹", "₩", "₽", "₺", "฿", "₦", "₫", "₴"],
   neighbours: ["⬡", "⬢", "⬡"],
-  seas: ["≈", "〜", "≋", "~", "⚓"],
   daily: ["1", "7", "12", "24", "31", "3", "19"],
 };
 function cardArt(k) {
@@ -883,7 +882,6 @@ const MDESC = {
   languages: "Find where a language is official",
   currencies: "Pick each country's currency",
   neighbours: "Spot the country that shares a border",
-  seas: "Find and name oceans, seas and gulfs",
   mixed: "A bit of everything",
 };
 const CHEV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -963,6 +961,7 @@ function openPlay() {
   const st = S.settings;
   const dd = S.daily[todayKey()];
   const keep = again ? SH.body.scrollTop : 0;
+  if (st.wat && st.region === "Islands" && st.scope !== "sub") st.region = "World";
   const isl = st.region === "Islands",
     sel = st.region === "World" || isl ? [] : st.region.split(",");
   if (!MODES[st.pick]) st.pick = "locate";
@@ -970,41 +969,45 @@ function openPlay() {
   const sc = st.scope === "sub" && !!SUBS[st.sub],
     R0 = sc ? "@" + st.sub : st.region,
     SB = sc ? SUBS[st.sub] : null;
-  const offTxt = (k) =>
-    k === "seas" ? "Not for states, pick Countries" : sc ? "Not for states" : "Not for Islands, too few land borders";
+  const W = !sc && !!st.wat;
+  if (W && st.region === "Islands") st.region = "World";
+  const offTxt = (k) => (W ? "Not for waters" : sc ? "Not for states" : "Not for Islands, too few land borders");
   const gOff = (k) =>
-    k === "seas"
-      ? sc || (SEA.size > 0 && poolFor("seas", R0).length < 4)
+    W
+      ? !(k === "mixed" || WMODES.includes(k)) ||
+        (SEA.size > 0 &&
+          (k === "mixed" ? !WMODES.some((m) => poolFor(m, R0, true).length >= 4) : poolFor(k, R0, true).length < 4))
       : k === "mixed"
       ? !SKILLS.some((m) => poolFor(m, R0).length >= 4)
       : sc
         ? poolFor(k, R0).length < 4
         : k === "neighbours" && isl;
   if (gOff(st.pick)) st.pick = "locate";
-  const regs = ["World", ...REGIONS, "Islands"],
+  const regs = ["World", ...REGIONS, ...(W ? [] : ["Islands"])],
     on = (r) => (r === "World" ? st.region === "World" : r === "Islands" ? isl : sel.includes(r));
   const chip = (r) =>
     `<button class="pill rchip${on(r) ? "" : " add"}" data-r="${r}" aria-pressed="${on(r)}">${on(r) ? CK : PLUS}${r}</button>`;
   const rest = regs.filter((r) => !on(r));
   const pct = (k) => {
-    const m = mastery(k, R0);
+    const m = mastery(k, R0, W);
     return m.t ? Math.round((m.n / m.t) * 100) : 0;
   };
   const dt = dailyTask();
   const daily = dd
     ? ""
     : `<button class="dcard" data-daily><span class="dc-ic">${I.daily}</span><span class="dc-tx"><span class="dc-k">Daily challenge</span><b>${dt.text}</b><span class="dc-s">${dt.where}, +${DAILY_XP} bonus XP</span></span><span class="dc-go">Play</span></button>`;
+  const ttl = (k) => (W && k === "neighbours" ? "Coasts" : MODES[k].t);
   const desc = (k) =>
-    sc ? MDESC[k].replace("country's", SB.unit + "'s").replace("country", SB.unit) : MDESC[k];
+    W ? WDESC[k] || MDESC[k] : sc ? MDESC[k].replace("country's", SB.unit + "'s").replace("country", SB.unit) : MDESC[k];
   const row = (k, tag, attrs) =>
-    `<${tag} ${attrs}><span class="gp-ic">${I[k]}</span><span class="gp-tx"><b>${MODES[k].t}</b><span>${desc(k)}</span></span><span class="gp-p">${pct(k)}%</span>`;
+    `<${tag} ${attrs}><span class="gp-ic">${I[k]}</span><span class="gp-tx"><b>${ttl(k)}</b><span>${desc(k)}</span></span><span class="gp-p">${pct(k)}%</span>`;
   const top = `<div class="row-x"><h2 class="title">Play</h2><button class="x" data-close aria-label="Close">${I.x}</button></div>`;
 
   const others = Object.keys(MODES).filter((k) => k !== st.pick && !gOff(k));
   const tile = (k, i) => {
     const off = gOff(k),
       wide = others.length % 3 === 1 && i === others.length - 1;
-    return `<button class="gtile${wide ? " wide" : ""}" role="option" ${off ? `disabled aria-disabled="true" title="${offTxt(k)}"` : `data-pick="${k}"`} aria-selected="false">${cardArt(k)}<span class="gt-ic">${I[k]}</span><span class="gt-tx"><b>${MODES[k].t}</b>${wide ? `<span>${off ? offTxt(k) : desc(k)}</span>` : ""}</span><span class="gt-p">${off ? "n/a" : pct(k) + "%"}</span></button>`;
+    return `<button class="gtile${wide ? " wide" : ""}" role="option" ${off ? `disabled aria-disabled="true" title="${offTxt(k)}"` : `data-pick="${k}"`} aria-selected="false">${cardArt(k)}<span class="gt-ic">${I[k]}</span><span class="gt-tx"><b>${ttl(k)}</b>${wide ? `<span>${off ? offTxt(k) : desc(k)}</span>` : ""}</span><span class="gt-p">${off ? "n/a" : pct(k) + "%"}</span></button>`;
   };
   const nUnits = SB ? SB.cs.filter((c) => inRegion(c, R0)).length : 0;
   const unitTxt = SB
@@ -1029,11 +1032,15 @@ function openPlay() {
       ${SB.extra ? `<span class="plabel">Include</span><div class="prow" role="group" aria-label="Include"><button class="pill rchip${st.subx !== false ? "" : " off"}" data-subx aria-pressed="${st.subx !== false}">${st.subx !== false ? CK : PLUS}${esc(SB.extra.label)}</button></div>` : ""}`
           : `<span class="plabel">Region</span><div class="prow wrap" role="group" aria-label="Selected region">${regs.filter(on).map(chip).join("")}</div>
       ${rest.length ? `<div class="prow wrap ravail" role="group" aria-label="Add a region">${rest.map(chip).join("")}</div>` : ""}
-      <div class="pnote">${st.pick === "seas" ? `${SEA.size ? poolFor("seas", st.region).length : 83} oceans, seas and gulfs${sel.length ? ` around ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}` : isl ? `${G.countries.filter((c) => inRegion(c, "Islands")).length} islands worldwide${st.terr ? ", territories included" : ""}` : `${G.countries.filter((c) => inRegion(c, st.region)).length} countries${sel.length ? ` in ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}`}</div>
-      <span class="plabel">Include</span><div class="prow" role="group" aria-label="Include">${[
-        ["isl", "Small islands", st.isl !== false],
-        ["terr", "Territories", !!st.terr],
-      ]
+      <div class="pnote">${W ? `${SEA.size ? watPool("locate", st.region).length : 81} oceans, seas and gulfs${sel.length ? ` around ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}` : isl ? `${G.countries.filter((c) => inRegion(c, "Islands")).length} islands worldwide${st.terr ? ", territories included" : ""}` : `${G.countries.filter((c) => inRegion(c, st.region)).length} countries${sel.length ? ` in ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}`}</div>
+      <span class="plabel">Include</span><div class="prow wrap" role="group" aria-label="Include">${(W
+        ? [["wat", "Waters", true]]
+        : [
+            ["isl", "Small islands", st.isl !== false],
+            ["terr", "Territories", !!st.terr],
+            ["wat", "Waters", false],
+          ]
+      )
         .map(
           ([k, t, v]) =>
             `${k === "isl" && isl ? `<button class="pill rchip lock" disabled aria-disabled="true" aria-pressed="true" title="Always on for Islands">${CK}${t}</button>` : `<button class="pill rchip${v ? "" : " off"}" data-inc="${k}" aria-pressed="${v}">${v ? CK : PLUS}${t}</button>`}`,
@@ -1054,6 +1061,7 @@ function openPlay() {
         if (!Q) {
           M.focus = null;
           M.sub = null;
+          setWaters(false);
           M.sched();
         }
         if (playMoved && !Q && !SH.kind) {
@@ -1064,6 +1072,7 @@ function openPlay() {
   });
   SH.body.scrollTop = keep;
   M.sub = sc ? st.sub : null;
+  setWaters(W, R0);
   M.focus = sc ? null : isl ? new Set(["Islands"]) : sel.length ? new Set(sel) : null;
   M.sched();
   document.body.classList.add("psheet");
@@ -1097,7 +1106,7 @@ function openPlay() {
   }
   SH.foot.onclick = (e) => {
     if (e.target.closest("#goPlay"))
-      startQuiz({ mode: st.pick, region: R0, n: st.len, timer: st.timer });
+      startQuiz({ mode: st.pick, region: R0, n: st.len, timer: st.timer, waters: W });
   };
   SH.body.onclick = (e) => {
     if (e.target.closest("[data-daily]")) {
@@ -1194,8 +1203,13 @@ function openPlay() {
     if (inc) {
       const k = inc.dataset.inc;
       st[k] = k === "isl" ? st.isl === false : !st[k];
+      if (k === "wat" && st.wat && !["locate", "identify", "neighbours", "mixed"].includes(st.pick)) {
+        st.pick = "locate";
+        toast("Waters work with Locate, Identify, Neighbors and Mixed");
+      }
       save();
       openPlay();
+      if (k === "wat") M.toRegion(st.region === "Islands" ? "World" : st.region);
       return;
     }
     if (t) {

@@ -11,8 +11,8 @@ GeoZest helps people learn world geography: where every country is, its flag, ca
 
 ## Features
 
-- Quiz modes: Locate, Identify, Capitals, Flags, Languages, Currencies, Neighbors, Seas and Mixed
-- Seas mode: find and name 83 oceans, seas, gulfs, bays and straits
+- Quiz modes: Locate, Identify, Capitals, Flags, Languages, Currencies, Neighbors and Mixed
+- Waters option: find and name 81 oceans, seas, gulfs, bays and straits, or pick countries on their coasts
 - Optional direction hints: after a wrong tap on the map, an arrow points toward the answer
 - Regions: the whole world, any mix of continents, or islands; state and province quizzes for India, the United States, Russia, China, Brazil, Canada, Australia and Mexico
 - Map views: 3D globe, geoid heights (EGM96), Equal Earth and Mercator

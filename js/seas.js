@@ -22,7 +22,7 @@ function ensureSeas() {
         SEA_LIST = [...SEA.values()].sort((a, b) => a.ar - b.ar);
         SEA_DRAW = SEA_LIST.slice().reverse();
         delete window.SEAS;
-        if (M.seaOn) M.build(M.lod || "50");
+        if (M.water) M.build(M.lod || "50");
         res(true);
       };
       s.onerror = () => {
@@ -34,15 +34,47 @@ function ensureSeas() {
   return seasP;
 }
 const place = (id) => C.get(id) || SEA.get(id);
-function seaPool(region) {
+const WMODES = ["locate", "identify", "neighbours"];
+const WDESC = {
+  locate: "Find the sea or ocean on the map",
+  identify: "Name the highlighted sea or ocean",
+  neighbours: "Pick a country on the coast of a sea",
+  mixed: "A bit of each",
+};
+const coastOf = (s) => s.nb.map((id) => C.get(id)).filter((c) => c && !c.lk && inPlay(c));
+function watPool(mode, region) {
   if (!SEA.size || subOf(region)) return [];
-  if (!region || region === "World" || region === "Islands") return SEA_LIST.slice();
-  const rs = region.split(",");
-  return SEA_LIST.filter((s) => s.r.some((r) => rs.includes(r)));
+  if (mode !== "mixed" && !WMODES.includes(mode)) return [];
+  let P = SEA_LIST;
+  if (region && region !== "World" && region !== "Islands") {
+    const rs = region.split(",");
+    P = P.filter((s) => s.r.some((r) => rs.includes(r)));
+  }
+  if (mode === "neighbours") P = P.filter((s) => coastOf(s).length);
+  return P.slice();
 }
-function seaQ(s, P, rng) {
-  const q = { mode: "seas", id: s.id, ans: s.id, kind: "map", sea: true };
-  if (rng() < 0.5) return q;
+function seaQ(mode, s, P, rng) {
+  const q = { mode, id: s.id, ans: s.id, kind: "map", sea: true };
+  if (mode === "locate") return q;
+  if (mode === "neighbours") {
+    const cs = coastOf(s);
+    if (!cs.length) return null;
+    const N = pick(cs, rng);
+    const near = new Set(s.r);
+    const bad = new Set(s.nb);
+    const pool = [
+      ...shuffle(sovereign.filter((x) => !bad.has(x.id) && near.has(x.r)), rng),
+      ...shuffle(sovereign.filter((x) => !bad.has(x.id)), rng),
+    ];
+    const ds = [];
+    for (const x of pool) if (ds.length < 3 && !ds.includes(x) && !x.lk) ds.push(x);
+    q.kind = "mc";
+    q.ans = N.id;
+    q.title = `Which country has a coast on the ${esc(s.n.replace(/^the /i, ""))}?`;
+    q.hint = "sel";
+    q.opts = shuffle([N, ...ds], rng).map((x) => ({ id: x.id, t: x.n, f: true }));
+    return q;
+  }
   const same = (x) => (s.k === "ocean") === (x.k === "ocean");
   const near = (x) => x.r.some((r) => s.r.includes(r));
   const pool = [
@@ -63,10 +95,10 @@ function seaQ(s, P, rng) {
 const SEA_IC =
   '<svg class="i" viewBox="0 0 24 24"><path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/></svg>';
 function seaBlock(s, right = "") {
-  const nb = s.nb.map((id) => C.get(id)).filter(Boolean);
+  const nb = s.nb.map((id) => C.get(id)).filter((c) => c && !c.lk);
   const big = Math.max(...s.n.split(" ").map((w) => w.length));
   return `<div class="info">
-    <div class="info-h"><span class="seaic" aria-hidden="true">${SEA_IC}</span><div class="nmw"><div class="nm${big > 12 ? " xl" : big > 9 ? " l" : ""}">${esc(s.n)}</div><div class="capn">${SEA_KIND[s.k]}${s.nb.length ? `, ${s.nb.length} coastal ${s.nb.length === 1 ? "country" : "countries"} nearby` : ""}</div></div>${right}</div>
+    <div class="info-h"><span class="seaic" aria-hidden="true">${SEA_IC}</span><div class="nmw"><div class="nm${big > 12 ? " xl" : big > 9 ? " l" : ""}">${esc(s.n)}</div><div class="capn">${SEA_KIND[s.k]}${nb.length ? `, ${nb.length} coastal ${nb.length === 1 ? "country" : "countries"} nearby` : ""}</div></div>${right}</div>
     <div class="facts">
       <div><div class="k">Type</div><div class="v">${SEA_KIND[s.k]}</div></div>
       <div><div class="k">${s.k === "ocean" ? "Touches" : "Region"}</div><div class="v">${s.r.length ? esc(s.r.join(", ")) : "Antarctica"}</div></div>
@@ -80,18 +112,6 @@ const seaRow = (s, sub) =>
   `<li><button class="li" data-id="${s.id}"><span class="fbox seab">${SEA_IC}</span><span class="n">${esc(s.n)}</span><span class="s">${esc(sub)}</span></button></li>`;
 
 /* ---------- map layer ---------- */
-function seaFill(p, i, globe, ocean) {
-  const base = globe ? p.gocean : p.ocean;
-  const key = base + p.target + i + ocean;
-  if (!seaFill.c) seaFill.c = new Map();
-  let v = seaFill.c.get(key);
-  if (!v) {
-    const a = ocean ? (p.night ? 0.1 : 0.08) : (p.night ? [0.2, 0.28, 0.24] : [0.16, 0.24, 0.2])[i % 3];
-    v = d3.interpolateRgb(base, p.night ? "#7F9CC8" : "#5E84BE")(a * 0.85);
-    seaFill.c.set(key, v);
-  }
-  return v;
-}
 function seaGeom(s, merc) {
   if (!merc) return s.f;
   if (!s.fm) {
@@ -100,8 +120,23 @@ function seaGeom(s, merc) {
   }
   return s.fm;
 }
+function setWaters(on, region) {
+  const apply = () => {
+    const was = M.water;
+    M.water = on;
+    M.wpool = on ? new Set(watPool("locate", region || "World").map((s) => s.id)) : null;
+    if (was !== on) M.build(M.lod || "50");
+    else M.sched();
+  };
+  if (on && !SEA.size) ensureSeas().then((ok) => ok && apply());
+  else apply();
+}
+const WCOL = {
+  day: { sea: ["#9FC6EA", "#7FB0E0", "#B7D5F0", "#8CC7DC", "#A8BEE8", "#6FA3D6"], ocean: ["#D8E8F6", "#CFE2F4", "#E2EEF9"], land: "#E4E4E7", off: "#F1F5F9" },
+  night: { sea: ["#2F4C6E", "#3A5E86", "#27405D", "#2E5A6A", "#3B4F7A", "#22486F"], ocean: ["#1C2A3A", "#202F41", "#192634"], land: "#3A3A40", off: "#1A1D22" },
+};
 Object.assign(M, {
-  seaOn: false,
+  water: false,
   buildSeas(gp) {
     const merc = this.t > 0.5;
     for (const s of SEA_LIST) {
@@ -112,15 +147,17 @@ Object.assign(M, {
   },
   paintSeas(c, k, path, cull) {
     const p = this.pal,
-      globe = !!path;
+      globe = !!path,
+      W = WCOL[p.night ? "night" : "day"];
     const pa = 0.55 + 0.45 * Math.cos(performance.now() / 220);
     let pulse = false;
-    SEA_DRAW.forEach((s, i) => {
+    for (const s of SEA_DRAW) {
       if (globe) {
-        if (cull && s.rad < 1.6 && d3.geoDistance(s.lp, cull[0]) - s.rad > cull[1]) return;
-      } else if (!s.p) return;
+        if (cull && s.rad < 1.6 && d3.geoDistance(s.lp, cull[0]) - s.rad > cull[1]) continue;
+      } else if (!s.p) continue;
       const st = this.state.get(s.id);
-      c.fillStyle = st ? p[st] || p.ink : seaFill(p, i, globe, s.k === "ocean");
+      const out = !st && this.wpool && !this.wpool.has(s.id);
+      c.fillStyle = st ? p[st] || p.ink : out ? W.off : s.k === "ocean" ? W.ocean[s.ci % 3] : W.sea[s.ci % 6];
       if (st === "target") {
         pulse = true;
         c.globalAlpha = pa;
@@ -131,9 +168,9 @@ Object.assign(M, {
         c.fill();
       } else c.fill(s.p);
       c.globalAlpha = 1;
-    });
-    c.strokeStyle = p.night ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.9)";
-    c.lineWidth = globe ? 0.8 : 0.8 / k;
+    }
+    c.strokeStyle = p.night ? "rgba(255,255,255,.28)" : "rgba(255,255,255,.95)";
+    c.lineWidth = globe ? 1.1 : 1.1 / k;
     if (globe) {
       c.beginPath();
       for (const s of SEA_LIST) {
@@ -163,20 +200,36 @@ Object.assign(M, {
     return this.copies().map((n) => [this.tr.x + n * this.P * this.k + q[0] * this.k, this.tr.y + q[1] * this.k]);
   },
   drawSeaLabels() {
-    if (!this.force || !SEA.size) return;
+    if (!SEA.size) return;
     const p = this.pal;
-    for (const id of this.force) {
+    let ids;
+    if (this.force) ids = [...this.force].filter((id) => SEA.has(id));
+    else if (this.labels) {
+      const px = this.mode === "globe" ? this.gs : this.s * this.k;
+      ids = SEA_DRAW.filter((s) => (!this.wpool || this.wpool.has(s.id)) && s.rad * px > (s.k === "ocean" ? 60 : 46)).map((s) => s.id);
+    } else return;
+    const ink = p.night ? "#E8EEF6" : "#1F3550",
+      halo = p.night ? "rgba(20,30,44,.85)" : "rgba(255,255,255,.85)";
+    const placed = [];
+    for (const id of ids) {
       const s = SEA.get(id);
-      if (!s) continue;
       const st = this.state.get(id);
+      const big = s.k === "ocean";
+      const fs = big ? 14 : 12.5;
       for (const [x, y] of this.seaScreen(s)) {
         if (x < -100 || x > this.w + 100 || y < 0 || y > this.h) continue;
-        this.text(s.n, x, y, 13, 650, "center", st ? p.ink : p.sea, p.halo, 1, true, 0.4);
+        const w = s.n.length * fs * 0.52;
+        const b = [x - w / 2, y - fs * 0.7, x + w / 2, y + fs * 0.7];
+        if (!this.force && placed.some((q) => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue;
+        placed.push(b);
+        this.text(big ? s.n.toUpperCase() : s.n, x, y, fs, big ? 600 : 600, "center", st ? p.ink : ink, halo, 1, !big, big ? 2.4 : 0.3);
       }
     }
   },
   toSeas(ids, fill = 0.8, dur = 900) {
-    const ss = ids.map((id) => SEA.get(id)).filter(Boolean);
+    const ss = ids
+      .map((id) => SEA.get(id) || (targetLL(id) && { lp: targetLL(id), rad: 0.06 }))
+      .filter(Boolean);
     if (!ss.length) return;
     const ctr =
       ss.length === 1 ? ss[0].lp : d3.geoCentroid({ type: "MultiPoint", coordinates: ss.map((s) => s.lp) });

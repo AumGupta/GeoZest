@@ -19,6 +19,13 @@ function rawFor(t) {
   };
 }
 const SMALL = 2600;
+/* shapes this small (angular radius, radians) always use the finest outline, so they never
+   swap detail levels while you pan or zoom, and taps are tested against what is drawn */
+const SMALL_R = 0.035;
+const isFine = (r) => {
+  if (r.fine === undefined) r.fine = !!r.g10 && (r.gr < SMALL_R || (r.c && r.c.ar > 0 && r.c.ar < 30000));
+  return r.fine;
+};
 function clampLat(g, min) {
   const c = (a) => (typeof a[0] === "number" ? [a[0], Math.max(min, a[1])] : a.map(c));
   return { type: g.type, coordinates: c(g.coordinates) };
@@ -314,16 +321,18 @@ const M = {
         return q ? q[1] : NaN;
       })
       .filter(isFinite);
-    if (this.seaOn && SEA.size) this.buildSeas(gp);
+    if (this.water && SEA.size) this.buildSeas(gp);
     if (lod === "50") this.placeLabels(gp);
     this.sched();
   },
   build10(r) {
     const gp = d3.geoPath(this.proj).digits(5);
-    const geo = {
-      type: "GeometryCollection",
-      geometries: r.g10.map((g) => topojson.feature(G.topo10, g).geometry),
-    };
+    const geo =
+      r.geo10 ||
+      (r.geo10 = {
+        type: "GeometryCollection",
+        geometries: r.g10.map((g) => topojson.feature(G.topo10, g).geometry),
+      });
     r.p10 = new Path2D(gp(geo) || "");
     r.b10 = gp.bounds(geo);
     if (!r.p) r.b = r.b10;
@@ -605,6 +614,7 @@ const M = {
     const p = this.pal,
       st = this.state.get(id);
     if (st) return p[st] || p.ink;
+    if (this.water) return WCOL[p.night ? "night" : "day"].land;
     if (this.sub && !(RBY.get(id) || {}).sub) return p.land;
     if (
       this.dim ||
@@ -674,7 +684,7 @@ const M = {
       c.lineWidth = 1 / k;
       c.strokeStyle = p.grat;
       c.stroke(this.gratP);
-      if (this.seaOn && SEA.size) this.paintSeas(c, k, null, null);
+      if (this.water && SEA.size) this.paintSeas(c, k, null, null);
       const vis = [];
       for (const r of RECS) {
         const b = r.b;
@@ -688,8 +698,9 @@ const M = {
         )
           continue;
         let path = r.p;
-        if (hi && r.g10) {
-          if (!r.p10 && performance.now() < deadline) this.build10(r);
+        const fine = isFine(r);
+        if (r.g10 && (hi || fine)) {
+          if (!r.p10 && (fine || performance.now() < deadline)) this.build10(r);
           if (r.p10) path = r.p10;
           else pending = true;
         }
@@ -705,14 +716,14 @@ const M = {
         }
         c.fillStyle = this.fillFor(r.id);
         c.fill(path, "evenodd");
-        if (this.mix < 1) {
+        if (this.mix < 1 || this.water) {
           c.lineWidth = 0.8 / k;
           c.strokeStyle = c.fillStyle;
           c.stroke(path);
         }
         c.globalAlpha = 1;
       }
-      if (this.mix > 0) {
+      if (this.mix > 0 && !this.water) {
         c.globalAlpha = this.mix;
         c.lineWidth = 0.8 / k;
         c.strokeStyle = p.edge;
@@ -737,7 +748,7 @@ const M = {
       c.globalAlpha = la;
       this.drawDots();
       this.drawLabels();
-      if (this.seaOn) this.drawSeaLabels();
+      if (this.water) this.drawSeaLabels();
       this.drawPins();
       c.globalAlpha = 1;
     }
@@ -787,12 +798,13 @@ const M = {
     if (!this.dotSet && !this.countryMode()) return !!this.state.get(id);
     const r = RBY.get(id);
     if (this.mode === "globe")
-      return !(r && r.gr && r.gr * 2 * this.gs > 14 && (r.f50 || this.gLod() === "10"));
+      return !(r && r.gr && r.gr * 2 * this.gs > 14 && (r.f50 || r.g10));
     const b = r && (r.b10 || (r.f50 ? r.b : null));
     if (b && (b[1][0] - b[0][0]) * this.k > 12) return false;
     return true;
   },
   drawDots() {
+    if (this.water) return;
     const c = this.ctx,
       p = this.pal;
     for (const d of this.dotIt) {
@@ -861,6 +873,7 @@ const M = {
     if (spacing && "letterSpacing" in c) c.letterSpacing = "0px";
   },
   drawLabels() {
+    if (this.water) return;
     const c = this.ctx,
       p = this.pal,
       W = this.w,
@@ -1015,7 +1028,7 @@ const M = {
     let bx = (sx - this.tr.x) / k;
     const by = (sy - this.tr.y) / k;
     bx = this.X0 + ((((bx - this.X0) % this.P) + this.P) % this.P);
-    if (this.seaOn) return this.seaAt(this.proj.invert([bx, by]));
+    if (this.water) return this.seaAt(this.proj.invert([bx, by]));
 
     let best = null,
       bd = 1e9;
@@ -1038,8 +1051,20 @@ const M = {
       if (r.sub ? r.sub !== this.sub : r.id === this.sub) continue;
       const b = r.b10 || r.b;
       if (bx < b[0][0] || bx > b[1][0] || by < b[0][1] || by > b[1][1]) continue;
-      const path = (hi && r.p10) || r.p || r.p10;
+      const path = ((hi || isFine(r)) && r.p10) || r.p || r.p10;
       if (path && this.hctx.isPointInPath(path, bx, by, "evenodd")) return r.id;
+    }
+    // near miss on a small island: accept taps within a few pixels of its real outline
+    const pad = 10 / k;
+    this.hctx.lineWidth = 2 * pad;
+    for (const r of RHIT) {
+      if (!r.c || !r.b || !isFine(r)) continue;
+      if (r.sub ? r.sub !== this.sub : r.id === this.sub) continue;
+      const b = r.b10 || r.b;
+      if (bx < b[0][0] - pad || bx > b[1][0] + pad || by < b[0][1] - pad || by > b[1][1] + pad) continue;
+      if (!r.p10) this.build10(r);
+      const path = r.p10 || r.p;
+      if (path && this.hctx.isPointInStroke(path, bx, by)) return r.id;
     }
     return null;
   },

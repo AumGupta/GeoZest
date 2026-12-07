@@ -133,16 +133,16 @@ function resultCard(R) {
   const pct = Math.round((R.correct / R.total) * 100);
   const grid = R.ok.map((x) => (x ? "🟩" : "🟥")).join("");
   const url = R.daily ? SITE + "?play=daily" : SITE;
-  const where = regionText(R.region);
+  const where = R.waters ? (regionText(R.region) === "World" ? "world waters" : `${regionText(R.region)} waters`) : regionText(R.region);
   const text = R.daily
     ? `GeoZest daily challenge, ${shortDate()}\n${grid} ${R.correct}/${R.total}\nCan you beat it?`
-    : `I got ${R.correct}/${R.total} on GeoZest ${MODES[R.mode].t} (${where}). ${grid}\nCan you beat it?`;
+    : `I got ${R.correct}/${R.total} on GeoZest ${R.waters && R.mode === "neighbours" ? "Coasts" : MODES[R.mode].t} (${where}). ${grid}\nCan you beat it?`;
   const chips = [`+${nf.format(R.gained)} XP`, `Level ${R.lv}`];
   if (R.run >= 3) chips.push(`${R.run} in a row`);
   return {
     kind: "result",
     file: `geozest-${R.daily ? "daily" : R.mode}-${R.correct}of${R.total}`,
-    kicker: R.daily ? `Daily challenge, ${shortDate()}` : `${MODES[R.mode].t} quiz, ${where}`,
+    kicker: R.daily ? `Daily challenge, ${shortDate()}` : `${R.waters && R.mode === "neighbours" ? "Coasts" : MODES[R.mode].t} quiz, ${where}`,
     big: pct + "%",
     head: `${verdict(pct)}. ${R.correct} of ${R.total} right`,
     chips,

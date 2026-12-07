@@ -1,4 +1,4 @@
-const CACHE = "geozest-v40";
+const CACHE = "geozest-v43";
 const SHELL = [
   "./",
   "index.html",
