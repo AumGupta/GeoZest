@@ -848,6 +848,7 @@ const ART = {
   languages: ["अ", "あ", "ع", "Ж", "Ω", "ก", "한", "ß", "ñ", "ψ"],
   currencies: ["$", "€", "£", "¥", "₹", "₩", "₽", "₺", "฿", "₦", "₫", "₴"],
   neighbours: ["⬡", "⬢", "⬡"],
+  seas: ["≈", "〜", "≋", "~", "⚓"],
   daily: ["1", "7", "12", "24", "31", "3", "19"],
 };
 function cardArt(k) {
@@ -882,6 +883,7 @@ const MDESC = {
   languages: "Find where a language is official",
   currencies: "Pick each country's currency",
   neighbours: "Spot the country that shares a border",
+  seas: "Find and name oceans, seas and gulfs",
   mixed: "A bit of everything",
 };
 const CHEV = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -968,9 +970,12 @@ function openPlay() {
   const sc = st.scope === "sub" && !!SUBS[st.sub],
     R0 = sc ? "@" + st.sub : st.region,
     SB = sc ? SUBS[st.sub] : null;
-  const offTxt = sc ? "Not for states" : "Not for Islands, too few land borders";
+  const offTxt = (k) =>
+    k === "seas" ? "Not for states, pick Countries" : sc ? "Not for states" : "Not for Islands, too few land borders";
   const gOff = (k) =>
-    k === "mixed"
+    k === "seas"
+      ? sc || (SEA.size > 0 && poolFor("seas", R0).length < 4)
+      : k === "mixed"
       ? !SKILLS.some((m) => poolFor(m, R0).length >= 4)
       : sc
         ? poolFor(k, R0).length < 4
@@ -999,7 +1004,7 @@ function openPlay() {
   const tile = (k, i) => {
     const off = gOff(k),
       wide = others.length % 3 === 1 && i === others.length - 1;
-    return `<button class="gtile${wide ? " wide" : ""}" role="option" ${off ? `disabled aria-disabled="true" title="${offTxt}"` : `data-pick="${k}"`} aria-selected="false">${cardArt(k)}<span class="gt-ic">${I[k]}</span><span class="gt-tx"><b>${MODES[k].t}</b>${wide ? `<span>${off ? offTxt : desc(k)}</span>` : ""}</span><span class="gt-p">${off ? "n/a" : pct(k) + "%"}</span></button>`;
+    return `<button class="gtile${wide ? " wide" : ""}" role="option" ${off ? `disabled aria-disabled="true" title="${offTxt(k)}"` : `data-pick="${k}"`} aria-selected="false">${cardArt(k)}<span class="gt-ic">${I[k]}</span><span class="gt-tx"><b>${MODES[k].t}</b>${wide ? `<span>${off ? offTxt(k) : desc(k)}</span>` : ""}</span><span class="gt-p">${off ? "n/a" : pct(k) + "%"}</span></button>`;
   };
   const nUnits = SB ? SB.cs.filter((c) => inRegion(c, R0)).length : 0;
   const unitTxt = SB
@@ -1024,7 +1029,7 @@ function openPlay() {
       ${SB.extra ? `<span class="plabel">Include</span><div class="prow" role="group" aria-label="Include"><button class="pill rchip${st.subx !== false ? "" : " off"}" data-subx aria-pressed="${st.subx !== false}">${st.subx !== false ? CK : PLUS}${esc(SB.extra.label)}</button></div>` : ""}`
           : `<span class="plabel">Region</span><div class="prow wrap" role="group" aria-label="Selected region">${regs.filter(on).map(chip).join("")}</div>
       ${rest.length ? `<div class="prow wrap ravail" role="group" aria-label="Add a region">${rest.map(chip).join("")}</div>` : ""}
-      <div class="pnote">${isl ? `${G.countries.filter((c) => inRegion(c, "Islands")).length} islands worldwide${st.terr ? ", territories included" : ""}` : `${G.countries.filter((c) => inRegion(c, st.region)).length} countries${sel.length ? ` in ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}`}</div>
+      <div class="pnote">${st.pick === "seas" ? `${SEA.size ? poolFor("seas", st.region).length : 83} oceans, seas and gulfs${sel.length ? ` around ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}` : isl ? `${G.countries.filter((c) => inRegion(c, "Islands")).length} islands worldwide${st.terr ? ", territories included" : ""}` : `${G.countries.filter((c) => inRegion(c, st.region)).length} countries${sel.length ? ` in ${sel.length === 1 ? sel[0] : sel.slice(0, -1).join(", ") + " and " + sel[sel.length - 1]}` : ", whole world"}`}</div>
       <span class="plabel">Include</span><div class="prow" role="group" aria-label="Include">${[
         ["isl", "Small islands", st.isl !== false],
         ["terr", "Territories", !!st.terr],
@@ -1412,13 +1417,15 @@ function openSettings() {
     ${sw("labels", "Map labels", st.labels !== false, "Turn off to practise on a blank map")}
     ${sw("calm", "Reduce motion", !!st.calm, "Fewer animations and instant map moves")}
     <div class="set"><span>Units</span><span class="pills"><button class="pill" data-u="km" aria-pressed="${st.units !== "mi"}">km</button><button class="pill" data-u="mi" aria-pressed="${st.units === "mi"}">miles</button></span></div>
+    <div class="gap"></div><div class="cap">Quiz</div>
+    ${sw("hints", "Direction hints", !!st.hints, "On map questions, a wrong tap shows an arrow toward the answer. Two tries, less XP")}
     <div class="gap"></div><div class="cap">Sound</div>
     ${sw("sound", "Sound effects", !!st.sound)}
     <div class="gap"></div><div class="cap">Progress</div>
     <div class="set"><span>Back up<small>Save your progress to a file</small></span><button class="pill" id="bkUp">Download</button></div>
     <div class="set"><span>Restore<small>Load progress from a backup file</small></span><button class="pill" id="bkIn">Choose file</button><input type="file" id="bkFile" accept=".json,application/json" hidden></div>
     <div class="set"><span>Reset<small>Erase XP, mastery and achievements</small></span><span id="rs" style="display:flex;gap:6px"><button class="pill" id="rsGo">Reset</button></span></div>
-    <div class="gap"></div><div class="cap" style="text-transform:none;letter-spacing:0;line-height:1.5">Borders: Natural Earth. Capitals: SimpleMaps (CC BY 4.0). Population: World Bank (latest year shown per country). Pronunciation: AI4Bharat Indic-TTS, Kokoro, Piper, Mimic 3, Coqui and Meta MMS voices, with eSpeak NG as a fallback; IPA from eSpeak NG. Geoid: EGM96. Flags: Wikimedia Commons.</div>`;
+    <div class="gap"></div><div class="cap" style="text-transform:none;letter-spacing:0;line-height:1.5">Borders, oceans and seas: Natural Earth. Capitals: SimpleMaps (CC BY 4.0). Population: World Bank (latest year shown per country). Pronunciation: AI4Bharat Indic-TTS, Kokoro, Piper, Mimic 3, Coqui and Meta MMS voices, with eSpeak NG as a fallback; IPA from eSpeak NG. Geoid: EGM96. Flags: Wikimedia Commons.</div>`;
   sheetOpen("settings", top, body, { snap: "full", foot: ME_FOOT() });
   SH.top.onclick = (e) => {
     if (e.target.closest("[data-back]")) openMe();

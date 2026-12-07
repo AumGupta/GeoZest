@@ -3520,3 +3520,91 @@ body.quiz.results .me {
     --ph: min(44dvh, 400px);
   }
 }
+
+/* ---------- seas and hints ---------- */
+.seaic {
+  width: 66px;
+  height: 66px;
+  flex: none;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--cyan) 18%, var(--card));
+  color: var(--cyan);
+}
+.seaic .i {
+  width: 34px;
+  height: 34px;
+  stroke-width: 1.8;
+}
+.li .seab {
+  color: var(--cyan);
+}
+.li .seab .i {
+  width: 20px;
+  height: 20px;
+}
+.ahint {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.ahint b {
+  color: var(--ink);
+  display: inline;
+  font-size: inherit;
+  letter-spacing: 0;
+}
+.ahint .mono {
+  margin-left: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.harrow {
+  position: fixed;
+  z-index: 16;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  pointer-events: none;
+  transform: rotate(var(--a)) translateY(-26px);
+  animation: harrow 1.5s var(--ease) both;
+  transition: opacity 0.35s;
+}
+.harrow svg {
+  width: 100%;
+  height: 100%;
+  fill: var(--accent);
+  stroke: var(--card);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.3));
+}
+.harrow.out {
+  opacity: 0;
+}
+@keyframes harrow {
+  0% {
+    transform: rotate(var(--a)) translateY(0) scale(0.4);
+    opacity: 0;
+  }
+  25% {
+    transform: rotate(var(--a)) translateY(-26px) scale(1.05);
+    opacity: 1;
+  }
+  45%,
+  75% {
+    transform: rotate(var(--a)) translateY(-34px) scale(1);
+  }
+  60%,
+  90% {
+    transform: rotate(var(--a)) translateY(-24px) scale(1);
+  }
+  100% {
+    transform: rotate(var(--a)) translateY(-28px) scale(1);
+  }
+}
+.calm .harrow {
+  animation: none;
+}

@@ -93,6 +93,7 @@ function fakeCurrencies(c, P, rng) {
   return out.length === 3 ? out : null;
 }
 function makeQ(mode, c, P, rng) {
+  if (mode === "seas") return seaQ(c, P, rng);
   const q = { mode, id: c.id, kind: "mc", ans: c.id };
   const nm = (x) => x.n;
   const opts = (a, ds, lab, f) => shuffle([a, ...ds], rng).map((x) => ({ id: x.id, t: lab(x), f }));
@@ -262,10 +263,15 @@ let Q = null,
   raf = 0;
 const QL = $("#quizLayer");
 function quizDots() {
+  if (Q && Q.mode === "seas") return new Set();
   const sb = Q && subOf(Q.region);
   return new Set(sb ? SUBS[sb].ids : G.countries.filter(inPlay).map((c) => c.id));
 }
 function startQuiz(o) {
+  if (o.mode === "seas" && !SEA.size) {
+    ensureSeas().then((ok) => (ok ? startQuiz(o) : toast("Couldn't load the seas, check your connection")));
+    return;
+  }
   const sb = subOf(o.region);
   if (sb && SUBS[sb] && !SUBS[sb].ready) {
     ensureSub(sb).then((ok) => ok && startQuiz(o));
@@ -284,6 +290,9 @@ function startQuiz0({ mode, region, n, timer, daily = false, questions }) {
   coverage(false);
   cancelAnimationFrame(raf);
   M.sub = subOf(region);
+  const wasSea = M.seaOn;
+  M.seaOn = mode === "seas";
+  if (M.seaOn !== wasSea) M.build(M.lod || "50");
   M.focus =
     region && region !== "World" && !M.sub
       ? new Set(region === "Islands" ? ["Islands"] : region.split(","))
@@ -383,6 +392,11 @@ function endQuiz() {
   M.setPins([]);
   M.onClick = exploreClick;
   M.inset = { top: 0, right: 0, bottom: 0, left: 0 };
+  $$(".harrow").forEach((x) => x.remove());
+  if (M.seaOn) {
+    M.seaOn = false;
+    M.sched();
+  }
   renderChrome();
 
   if (M.mode === "globe" || !HOME) M.world(1000);
@@ -440,8 +454,9 @@ function regionView() {
 const panelGap = () => (isPhone() ? 8 : 28);
 function renderQ() {
   const q = Q.qs[Q.i];
-  const c = C.get(q.id);
+  const c = place(q.id);
   Q.answered = false;
+  Q.tries = 0;
   M.clear();
   M.dim = false;
   M.only(quizDots());
@@ -482,7 +497,7 @@ function pts(ok) {
   if (!ok) return 0;
   let p = 10;
   if (Q.timer && Q.dur) p += 5 * Math.max(0, 1 - (performance.now() - Q.t0) / Q.dur);
-  return Math.round(p * (1 + Math.min(Q.streak, 10) * 0.1));
+  return Math.round(p * (1 + Math.min(Q.streak, 10) * 0.1) * HINT_F[Q.tries || 0]);
 }
 function record(mode, id, ok) {
   S.prog[mode] = S.prog[mode] || {};
@@ -528,7 +543,7 @@ function settle(ok, q, picked) {
     frame.push(q.id);
     lbl.push(q.id);
   }
-  if (!ok && picked && C.has(picked) && picked !== q.ans) {
+  if (!ok && picked && place(picked) && picked !== q.ans) {
     M.cls(picked, "bad");
     lbl.push(picked);
   }
@@ -539,14 +554,14 @@ function settle(ok, q, picked) {
 function statusChip(ok, q, p, picked, timedOut) {
   let msg;
   if (ok)
-    msg = `Correct${Q.timer ? ` in ${Q.took.toFixed(1)}s` : ""} <span class="pts">+${p} xp</span>`;
+    msg = `Correct${Q.tries ? ` with ${Q.tries} hint${Q.tries > 1 ? "s" : ""}` : Q.timer ? ` in ${Q.took.toFixed(1)}s` : ""} <span class="pts">+${p} xp</span>`;
   else if (timedOut) msg = "Time's up";
   else {
-    const P = C.get(picked);
+    const P = place(picked);
     const o = q.opts && q.opts.find((x) => x.id === picked);
     msg =
       q.kind === "map"
-        ? `You tapped ${esc(P ? P.n : "the sea")}`
+        ? `You tapped ${esc(P ? P.n : q.sea ? "land" : "the sea")}`
         : `You chose ${esc(o ? o.t : "")}${o && P && o.t !== P.n ? ` (${esc(P.n)})` : ""}`;
   }
   return `<div class="stchip" role="status"><i class="${ok ? "good" : "bad"}"></i><span>${msg}</span></div>`;
@@ -570,9 +585,12 @@ function showInfo(ok, q, p, picked, frame, timedOut) {
     qp.id = "qp";
     QL.appendChild(qp);
   }
-  const c = C.get(q.ans);
+  const c = place(q.ans);
   qp.className = "qp drawer";
-  qp.innerHTML = `<div class="qgrab" aria-hidden="true"><div class="grab"></div></div><div data-peek-end>${countryBlock(c, { right: `<button class="btn" id="nx">${Q.i + 1 < Q.qs.length ? "Next" : "Results"}</button>`, extra: extraRow(q) })}</div>${detailRows(c)}`;
+  const nxb = `<button class="btn" id="nx">${Q.i + 1 < Q.qs.length ? "Next" : "Results"}</button>`;
+  qp.innerHTML = c.sea
+    ? `<div class="qgrab" aria-hidden="true"><div class="grab"></div></div><div data-peek-end>${seaBlock(c, nxb)}</div>`
+    : `<div class="qgrab" aria-hidden="true"><div class="grab"></div></div><div data-peek-end>${countryBlock(c, { right: nxb, extra: extraRow(q) })}</div>${detailRows(c)}`;
   $$("[data-nb]", qp).forEach(
     (b) =>
       (b.onclick = () => {
@@ -657,10 +675,17 @@ function answer(id) {
   const { p, frame } = settle(ok, q, id);
   showInfo(ok, q, p, id, frame, false);
 }
-function guessMap(id) {
+function guessMap(id, e) {
   if (!Q || Q.answered || Q.qs[Q.i].kind !== "map" || !id) return;
   const q = Q.qs[Q.i];
   const ok = id === q.id;
+  if (!ok && S.settings.hints && (Q.tries || 0) < 2) {
+    Q.tries = (Q.tries || 0) + 1;
+    SND.play("bad");
+    hintArrow(id, q, e);
+    return;
+  }
+  $$(".harrow").forEach((x) => x.remove());
   const { p, frame } = settle(ok, q, id);
   showInfo(ok, q, p, id, frame, false);
 }
@@ -723,8 +748,10 @@ function finish() {
   for (const x of Q.log) M.cls(x.q.ans, x.ok ? "good" : "bad");
   M.showLabels(Q.log.map((x) => x.q.ans));
   const label = (x) => {
-    const c = C.get(x.q.ans);
-    return x.q.mode === "capitals"
+    const c = place(x.q.ans);
+    return x.q.mode === "seas"
+      ? c.n
+      : x.q.mode === "capitals"
       ? c.cap[0]
       : x.q.mode === "currencies"
         ? c.cur[0][1]
@@ -734,7 +761,7 @@ function finish() {
   };
   QL.innerHTML = `<div class="qp" id="qp">
     <div class="res-top"><span class="big">${pct}%</span><span class="res-r"><span class="mono res-c">${correct}/${total} correct</span><span class="res-xp" id="resXp">+<b id="xpn">0</b> xp</span></span></div>
-    ${missed.length ? `<div class="cap">Review</div><ul class="list" style="max-height:26vh;overflow:auto">${missed.map((x) => rowHTML(C.get(x.q.ans), MODES[x.q.mode].t).replace(`<span class="n">${esc(C.get(x.q.ans).n)}</span>`, `<span class="n">${esc(label(x))}</span>`)).join("")}</ul>` : ""}
+    ${missed.length ? `<div class="cap">Review</div><ul class="list" style="max-height:26vh;overflow:auto">${missed.map((x) => (SEA.has(x.q.ans) ? seaRow(SEA.get(x.q.ans), SEA_KIND[SEA.get(x.q.ans).k]) : rowHTML(C.get(x.q.ans), MODES[x.q.mode].t)).replace(`<span class="n">${esc(place(x.q.ans).n)}</span>`, `<span class="n">${esc(label(x))}</span>`)).join("")}</ul>` : ""}
     <div class="res-act">${Q.daily ? "" : `<button class="btn ghost" id="again">Again</button>`}<button class="btn ghost" id="shareRes">${SHARE_IC}Share</button><button class="btn" id="done">Done</button></div>
     ${nudge ? `<a class="nudge" href="${LINKS.support}" target="_blank" rel="noopener"><svg class="i" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="var(--pink)" stroke="none"/></svg>Enjoying GeoZest? Support it</a>` : ""}
   </div>`;

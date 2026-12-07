@@ -151,6 +151,9 @@ const I = {
     '<ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v10c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>',
   ),
   neighbours: ic('<path d="M3 6l6-2v16l-6 2zM9 4l6 2v16l-6-2zM15 6l6-2v16l-6 2z"/>'),
+  seas: ic(
+    '<path d="M2 8c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 13c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 18c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2"/>',
+  ),
   mixed: ic(
     '<path d="M3 7h3c4 0 6 10 10 10h5M3 17h3c1.8 0 3-2 4.2-4.3M14 7h7M18 4l3 3-3 3M18 14l3 3-3 3"/>',
   ),
@@ -508,9 +511,10 @@ const MODES = {
   languages: { t: "Languages", ok: (c) => c.l.length > 0 },
   currencies: { t: "Currencies", ok: (c) => c.cur.length > 0 },
   neighbours: { t: "Neighbors", ok: (c) => c.b.some((x) => C.has(x)) },
+  seas: { t: "Seas", ok: () => true },
   mixed: { t: "Mixed", ok: () => true },
 };
-const SKILLS = Object.keys(MODES).filter((k) => k !== "mixed");
+const SKILLS = Object.keys(MODES).filter((k) => k !== "mixed" && k !== "seas");
 
 const ISLES = new Set(
   "ATG BHS BRB CUB DMA DOM GRD HTI JAM KNA LCA VCT TTO CYP ISL IRL MLT GBR CPV COM MDG MUS STP SYC BHR IDN JPN MDV PHL SGP LKA TLS FJI KIR MHL FSM NRU NZL PLW PNG WSM SLB TON TUV VUT ABW AIA ALA ASM ATF BLM SHN BMU BES CCK COK CUW CXR CYM FLK FRO GGY GLP GRL GUM IMN IOT JEY MNP MSR MTQ MYT NCL NFK NIU PCN PRI PYF REU SGS SJM SPM TCA TKL TWN VGB VIR WLF MAF SXM".split(
@@ -525,6 +529,7 @@ const inRegion = (c, region) =>
       ? ISLES.has(c.id) && (c.ind || S.settings.terr)
       : inPlay(c) && (region === "World" || region.split(",").includes(c.r));
 function poolFor(mode, region) {
+  if (mode === "seas") return typeof seaPool === "function" ? seaPool(region) : [];
   const sb = subOf(region);
   return (sb ? (SUBS[sb] || { cs: [] }).cs : G.countries).filter(
     (c) => inRegion(c, region) && MODES[mode].ok(c),

@@ -314,6 +314,7 @@ const M = {
         return q ? q[1] : NaN;
       })
       .filter(isFinite);
+    if (this.seaOn && SEA.size) this.buildSeas(gp);
     if (lod === "50") this.placeLabels(gp);
     this.sched();
   },
@@ -673,6 +674,7 @@ const M = {
       c.lineWidth = 1 / k;
       c.strokeStyle = p.grat;
       c.stroke(this.gratP);
+      if (this.seaOn && SEA.size) this.paintSeas(c, k, null, null);
       const vis = [];
       for (const r of RECS) {
         const b = r.b;
@@ -735,6 +737,7 @@ const M = {
       c.globalAlpha = la;
       this.drawDots();
       this.drawLabels();
+      if (this.seaOn) this.drawSeaLabels();
       this.drawPins();
       c.globalAlpha = 1;
     }
@@ -1012,6 +1015,7 @@ const M = {
     let bx = (sx - this.tr.x) / k;
     const by = (sy - this.tr.y) / k;
     bx = this.X0 + ((((bx - this.X0) % this.P) + this.P) % this.P);
+    if (this.seaOn) return this.seaAt(this.proj.invert([bx, by]));
 
     let best = null,
       bd = 1e9;
@@ -1219,10 +1223,12 @@ const M = {
     ];
   },
   toId(id, fill = 0.7, dur) {
+    if (SEA.has(id)) return this.toSeas([id], fill, dur);
     if (this.mode === "globe") return this.gToId(id, fill, dur);
     this.toBounds(this.boundsOf(id), Infinity, fill, dur);
   },
   toIds(ids, fill = 0.8, dur) {
+    if (ids.some((id) => SEA.has(id))) return this.toSeas(ids, fill, dur);
     if (this.mode === "globe") return this.gToIds(ids, fill, dur);
     this.toBounds(this.union(ids.map((i) => this.boundsOf(i))), Infinity, fill, dur);
   },

@@ -572,6 +572,7 @@ Object.assign(M, {
     if (Math.hypot(px - this.gtx, py - this.gty) > this.gs) return null;
     const ll = this.gproj.invert([px, py]);
     if (!ll) return null;
+    if (this.seaOn) return this.seaAt(ll);
     let best = null,
       bd = 1e9;
     for (const d of this.dotIt) {
@@ -723,6 +724,7 @@ Object.assign(M, {
       grat();
       P.clipAngle(ca);
     } else grat();
+    if (this.seaOn && SEA.size && LA > 0.01) this.paintSeas(c, 1, path, cull);
     const now = performance.now(),
       pa = 0.55 + 0.45 * Math.cos(now / 220);
     let pulse = false;
@@ -836,6 +838,7 @@ Object.assign(M, {
     c.globalAlpha = la;
     this.drawDots();
     this.drawLabels();
+    if (this.seaOn) this.drawSeaLabels();
     this.drawPins();
     c.globalAlpha = 1;
     this.drawGhost();

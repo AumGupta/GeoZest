@@ -157,3 +157,5 @@ if (!S.badges2) checkBadges();
     setTimeout(openPlay, 700);
   }
 }
+
+(window.requestIdleCallback || ((f) => setTimeout(f, 2500)))(() => ensureSeas(), { timeout: 6000 });

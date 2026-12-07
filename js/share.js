@@ -289,7 +289,8 @@ function centerOf(ids) {
   for (const id of ids) {
     const f = (F50.get(id) || F110.get(id) || [])[0];
     let ll = null;
-    if (f) ll = d3.geoCentroid(f);
+    if (SEA.has(id)) ll = SEA.get(id).lp;
+    else if (f) ll = d3.geoCentroid(f);
     else if (C.get(id)?.ll) ll = [C.get(id).ll[1], C.get(id).ll[0]];
     if (!ll || !isFinite(ll[0])) continue;
     const l = (ll[0] * Math.PI) / 180,
@@ -309,6 +310,11 @@ function drawGlobe(ctx, cx, cy, r, th, v) {
   const lat = Math.max(-60, Math.min(60, lat0));
   let far = 0;
   for (const id of ids) {
+    const sea = SEA.get(id);
+    if (sea) {
+      far = Math.max(far, d3.geoDistance(sea.lp, [lon, lat]) + Math.min(sea.rad, 1.2) * 0.6);
+      continue;
+    }
     const f = (F50.get(id) || F110.get(id) || [])[0];
     if (f) far = Math.max(far, d3.geoDistance(d3.geoCentroid(f), [lon, lat]));
   }
@@ -354,7 +360,7 @@ function drawGlobe(ctx, cx, cy, r, th, v) {
   const okOf = (i) => (v.ok ? v.ok[i] : true);
   const dots = [];
   v.ids.forEach((id, i) => {
-    const fs = F50.get(id) || F110.get(id);
+    const fs = SEA.has(id) ? [SEA.get(id).f] : F50.get(id) || F110.get(id);
     const col = okOf(i) ? th.good : th.bad;
     let big = false;
     if (fs) {
