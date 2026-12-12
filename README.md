@@ -1,16 +1,22 @@
 <div align="center">
 
-# GeoZest
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-light.svg">
+    <img src="docs/assets/logo-dark.svg" height="40" alt="" align="center">
+  </picture>
+  GeoZest
+</h1>
 
 [![Play now](https://img.shields.io/badge/Play-now-000000?logo=googlechrome&logoColor=white)](https://aumgupta.github.io/GeoZest/)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/AumGupta)
 [![GitHub stars](https://img.shields.io/github/stars/AumGupta/GeoZest?style=flat&logo=github)](https://github.com/AumGupta/GeoZest/stargazers)
 [![License](https://img.shields.io/github/license/AumGupta/GeoZest)](LICENSE)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-light.svg">
-  <img src="docs/assets/logo-dark.svg" width="120" alt="GeoZest logo">
-</picture>
+<p>
+  <img src="docs/assets/preview-desktop.gif" width="65%" alt="GeoZest on desktop: the globe, map views and a quiz">
+  <img src="docs/assets/preview-mobile.gif" width="25.3%" alt="GeoZest on a phone: a Locate quiz">
+</p>
 
 GeoZest is a minimal, map-first geography quiz game. Explore every country on a 3D globe, hear how places are said in their own languages, and test yourself on maps, flags, capitals, languages, currencies and borders.
 
@@ -32,16 +38,7 @@ GeoZest is a minimal, map-first geography quiz game. Explore every country on a 
 - Works on phone and desktop, no sign-up. Progress is saved in the browser and can be backed up to a file.
 - Installable as an app from the browser, and works offline once loaded.
 
-## Screenshots
-
-<p>
-  <img src="docs/assets/screenshots/1.png" width="24%" alt="Globe">
-  <img src="docs/assets/screenshots/2.png" width="24%" alt="Country card">
-  <img src="docs/assets/screenshots/3.png" width="24%" alt="Quiz">
-  <img src="docs/assets/screenshots/4.png" width="24%" alt="Geoid view">
-</p>
-
-## How Scoring Works
+## How scoring works?
 
 ### XP in a quiz
 
@@ -65,7 +62,7 @@ Each level needs 100 XP more than the one before: 100 XP to reach level 2, 200 m
 - **Mastery %** shows how much of each region you have mastered in each mode.
 - **Known** counts the countries you have mastered in at least one mode.
 
-### Which questions you get
+### Which questions you get?
 
 Questions are picked to help you learn. Countries you got wrong come back more often, new ones come up normally, and ones you already know show up less.
 
@@ -74,7 +71,7 @@ Questions are picked to help you learn. Countries you got wrong come back more o
 - The **Daily challenge** is a new task each day, the same for everyone, like "Recognise 6 flags in Africa". You can play it once a day, and finishing it earns a **50 XP bonus**.
 - Your **day streak** counts the days in a row on which you finished at least one quiz.
 
-## How Your Progress Is Saved
+## How your progress is saved?
 
 - Everything is saved **in your browser only**, using local storage. There is no account, no server and no tracking, so nothing about you leaves your device.
 - It saves after every answer, so closing the tab mid-quiz loses nothing.
@@ -84,37 +81,7 @@ Questions are picked to help you learn. Countries you got wrong come back more o
 - To start over, open your level (top right), tap the gear for **Settings**, then use **Progress > Reset**. Your settings are kept.
 - The offline cache only stores the app's own files, never your progress.
 
-## Development
-
-### Tech Stack & Libraries Used
-
-- Plain HTML, CSS and JavaScript. No framework and no build step for the app.
-- [D3](https://d3js.org/) for projections and [TopoJSON](https://github.com/topojson/topojson-client) for borders, drawn on a single canvas.
-- Web Audio for sound effects.
-
-### Project Structure
-
-```
-index.html          page markup
-css/style.css       all styles, light and dark themes
-js/core.js          state, storage, sound, helpers and fun facts
-js/map.js           flat map renderer, gestures and labels
-js/globe.js         3D globe, geoid view and projection morphs
-js/ui.js            sheets, country cards, pronunciation, search and settings
-js/quiz.js          question generator and quiz flow
-js/main.js          wiring and start-up
-js/pwa.js           registers the offline cache
-data/geo.js         countries, borders, flags, time zones and geoid grid (generated)
-data/say/           pronunciation clips, one file per country
-data/states/        state and province shapes, one file per country (loaded on demand)
-fonts/              bundled web fonts (SIL OFL)
-icons/              app icons
-sw.js               offline cache
-manifest.webmanifest  name, colours and icons used when installed
-scripts/            script that rebuilds data/geo.js
-```
-
-### Run Locally
+### Run locally
 
 The app is static, but it loads pronunciation clips with `fetch`, so serve it rather than opening the file directly.
 
@@ -126,7 +93,7 @@ npm start
 
 Any static server works too, for example `python3 -m http.server`.
 
-### Rebuild the Data
+### Rebuild the data
 
 `data/geo.js` is already included. To regenerate it from the source packages:
 
@@ -135,7 +102,7 @@ npm install
 npm run build:data
 ```
 
-### How to Contribute
+### How to contribute?
 
 1. Fork the repository.
 2. Clone your fork:
